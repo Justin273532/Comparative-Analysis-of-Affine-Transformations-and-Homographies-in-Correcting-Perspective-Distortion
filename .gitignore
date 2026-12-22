@@ -1,4 +1,23 @@
+# Konfigurasi dan data lokal
+/.aws/
+/.env
+/.env.local
+
+# Lingkungan Python dan cache
 __pycache__/
-*.pyc
-.venv/
-venv/
+*.py[cod]
+/.venv/
+/.venv-*/
+/venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Unggahan dan keluaran aplikasi
+/results/web_uploads/
+/results/runs/
+
+# Metadata sistem operasi
+.DS_Store
+Thumbs.db
+*:Zone.Identifier
