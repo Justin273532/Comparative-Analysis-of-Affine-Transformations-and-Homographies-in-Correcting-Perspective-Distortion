@@ -1,3 +1,4 @@
-numpy
-opencv-python
-matplotlib
+numpy>=1.24
+Pillow>=9.1
+matplotlib>=3.6
+Flask>=3.0
