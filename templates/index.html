@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Afin &amp; Homografi — Lab Koreksi Perspektif Dokumen</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="nav-rail" aria-label="Navigasi utama">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="28" height="28" fill="none">
+            <polygon points="7,6 25,9 28,26 4,23" stroke="#93c5fd" stroke-width="1.6" stroke-dasharray="2.5 2"/>
+            <rect x="7" y="7" width="18" height="18" rx="1.5" stroke="#38bdf8" stroke-width="2"/>
+            <circle cx="7" cy="7" r="2.2" fill="#f8fafc"/>
+            <circle cx="25" cy="7" r="2.2" fill="#f8fafc"/>
+            <circle cx="25" cy="25" r="2.2" fill="#f8fafc"/>
+            <circle cx="7" cy="25" r="2.2" fill="#f8fafc"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">Afin &amp; Homografi</span>
+        </div>
+      </div>
+
+      <nav class="nav-menu" id="main-nav">
+        <button type="button" class="nav-item is-active" data-view="beranda">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9.5 20v-6h5v6"/></svg>
+          <span>Beranda</span>
+        </button>
+        <button type="button" class="nav-item" data-view="foto">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 20"/></svg>
+          <span class="nav-full">Foto Dokumen</span><span class="nav-short">Foto</span>
+          <span class="nav-badge" id="nav-photo-count">0</span>
+        </button>
+        <button type="button" class="nav-item" data-view="sintetis">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16"/><path d="M4 19V5"/><path d="M7 15l4-4 3 2 6-7"/></svg>
+          <span class="nav-full">Eksperimen Sintetis</span><span class="nav-short">Simulasi</span>
+        </button>
+        <button type="button" class="nav-item" data-view="hasil">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7.5" height="16" rx="1.5"/><rect x="13.5" y="4" width="7.5" height="16" rx="1.5"/></svg>
+          <span class="nav-full">Hasil Eksperimen</span><span class="nav-short">Hasil</span>
+          <span class="nav-badge" id="nav-run-count">0</span>
+        </button>
+      </nav>
+
+      <div class="rail-status">
+        <div id="rail-active-job" class="rail-job is-hidden" role="status" aria-live="polite">
+          <div class="rail-job-head">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <span id="rail-job-label">Memproses…</span>
+          </div>
+          <div class="progress-track progress-track-dark">
+            <div class="progress-fill" id="rail-job-bar" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-stage">
+      <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+      <section id="view-beranda" class="view is-active" aria-labelledby="heading-beranda">
+        <header class="page-header">
+          <h1 id="heading-beranda">Koreksi perspektif dokumen</h1>
+          <div class="header-actions">
+            <button type="button" class="btn btn-primary" data-goto="foto">Koreksi foto</button>
+            <button type="button" class="btn btn-secondary" data-goto="sintetis">Uji simulasi</button>
+          </div>
+        </header>
+
+        <section class="sample panel" id="sample" hidden>
+          <div class="sample-tools">
+            <h2>Perbandingan koreksi</h2>
+            <label>Sudut simulasi
+              <select id="sample-angle"></select>
+            </label>
+          </div>
+          <div class="sample-images">
+            {% for key, label in [('terdistorsi', 'Foto awal'), ('afin', 'Afin'), ('homografi', 'Homografi')] %}
+            <button type="button" data-sample="{{ key }}" aria-label="Perbesar gambar {{ label }}">
+              <span><img alt=""></span>
+              <strong>{{ label }}</strong>
+            </button>
+            {% endfor %}
+          </div>
+        </section>
+
+        <section class="recent-panel">
+            <div class="panel-header-row">
+              <h2>Hasil terbaru</h2>
+              <button type="button" class="btn btn-ghost btn-sm" data-goto="hasil">Lihat semua</button>
+            </div>
+            <div id="dash-recent-runs" class="recent-list">
+              <div class="empty-inline">Memuat riwayat eksperimen…</div>
+            </div>
+        </section>
+      </section>
+
+      <section id="view-foto" class="view" aria-labelledby="heading-foto">
+        <header class="page-header page-header-compact">
+          <div>
+            <h1 id="heading-foto">Foto dokumen</h1>
+          </div>
+          <div class="header-actions">
+            <button type="button" class="btn btn-secondary" id="btn-process-single" disabled>
+              <span>Proses Foto Terpilih</span>
+            </button>
+            <button type="button" class="btn btn-primary" id="btn-process-batch" disabled>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6,4 20,12 6,20"/></svg>
+              <span id="btn-process-batch-label">Proses Semua yang Siap</span>
+            </button>
+          </div>
+        </header>
+
+        <div id="photo-job-banner" class="job-banner is-hidden" role="status" aria-live="polite">
+          <div class="job-banner-top">
+            <div class="job-banner-title">
+              <span class="pulse-dot" id="photo-job-dot" aria-hidden="true"></span>
+              <strong id="photo-job-message">Memproses foto…</strong>
+            </div>
+            <div class="job-banner-actions">
+              <span class="mono" id="photo-job-percent">0%</span>
+              <button type="button" class="btn btn-primary btn-sm is-hidden" id="btn-open-photo-job-result">Buka Hasil Perbandingan</button>
+            </div>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="photo-job-bar" style="width:0%"></div>
+          </div>
+          <div id="photo-job-items" class="job-items-strip"></div>
+        </div>
+
+        <div class="photo-workspace">
+          <aside class="photo-sidebar panel">
+            <div class="dropzone" id="photo-dropzone" tabindex="0" role="button" aria-label="Tarik dan lepas foto atau klik untuk memilih berkas">
+              <input type="file" id="photo-file-input" accept=".jpg,.jpeg,.png,image/jpeg,image/png" multiple hidden>
+              <svg class="icon icon-lg" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 16V4"/><path d="M7 9l5-5 5 5"/>
+                <path d="M20 16v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3"/>
+              </svg>
+              <strong>Pilih atau seret foto</strong>
+              <span>JPG atau PNG · Maks. 25 MB per foto</span>
+            </div>
+
+            <div class="photo-list-header">
+              <h2>Daftar Foto (<span id="photo-list-count" class="mono">0</span>)</h2>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-pick-files">Tambah foto</button>
+            </div>
+
+            <div id="photo-list" class="photo-list" role="listbox" aria-label="Daftar foto terimpor">
+              <div class="empty-state">
+                <p>Belum ada foto diimpor.</p>
+              </div>
+            </div>
+          </aside>
+
+          <div class="photo-editor-column">
+            <div class="panel canvas-panel">
+              <div class="canvas-topbar">
+                <div class="canvas-photo-meta">
+                  <strong id="editor-photo-name">Titik sudut</strong>
+                  <span class="mono muted" id="editor-photo-dims"></span>
+                </div>
+                <div class="canvas-controls" role="toolbar" aria-label="Alat kanvas seleksi sudut">
+                  <div class="segmented" role="group" aria-label="Mode interaksi kanvas">
+                    <button type="button" class="seg-btn is-active" id="mode-select" title="Klik untuk menambah sudut atau seret titik sudut">
+                      <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+                      <span>Sudut</span>
+                    </button>
+                    <button type="button" class="seg-btn" id="mode-pan" title="Geser tampilan gambar (atau tahan Spasi sambil menyeret)">
+                      <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l-3 3"/></svg>
+                      <span>Geser</span>
+                    </button>
+                  </div>
+                  <div class="zoom-group">
+                    <button type="button" class="icon-btn" id="btn-zoom-out" title="Perkecil" aria-label="Perkecil">
+                      <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
+                    </button>
+                    <span class="mono zoom-readout" id="canvas-zoom-readout">100%</span>
+                    <button type="button" class="icon-btn" id="btn-zoom-in" title="Perbesar" aria-label="Perbesar">
+                      <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                    </button>
+                    <button type="button" class="btn btn-ghost btn-sm" id="btn-zoom-fit" title="Sesuaikan dengan area kanvas">Pas</button>
+                    <button type="button" class="btn btn-ghost btn-sm" id="btn-zoom-100" title="Skala piksel 1:1">100%</button>
+                  </div>
+                  <div class="edit-group">
+                    <button type="button" class="btn btn-ghost btn-sm" id="btn-corner-undo" disabled title="Batalkan perubahan sudut terakhir (Ctrl+Z)">
+                      <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+                      <span>Undo</span>
+                    </button>
+                    <button type="button" class="btn btn-ghost btn-sm" id="btn-corner-reset" disabled title="Hapus keempat titik sudut foto ini">
+                      <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+                      <span>Reset</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="corner-steps" id="corner-steps" aria-label="Urutan empat sudut dokumen">
+                <div class="corner-pill" data-corner="0"><span class="corner-num">1</span><span>Kiri atas</span><span class="mono corner-xy" id="xy-0">—</span></div>
+                <div class="corner-pill" data-corner="1"><span class="corner-num">2</span><span>Kanan atas</span><span class="mono corner-xy" id="xy-1">—</span></div>
+                <div class="corner-pill" data-corner="2"><span class="corner-num">3</span><span>Kanan bawah</span><span class="mono corner-xy" id="xy-2">—</span></div>
+                <div class="corner-pill" data-corner="3"><span class="corner-num">4</span><span>Kiri bawah</span><span class="mono corner-xy" id="xy-3">—</span></div>
+              </div>
+
+              <div class="canvas-stage" id="canvas-stage">
+                <canvas id="corner-canvas" aria-label="Kanvas pemilihan empat sudut dokumen"></canvas>
+                <div id="canvas-empty" class="canvas-empty">
+                  <svg class="icon icon-xl" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 15l-5-5L5 20"/></svg>
+                  <p>Pilih foto untuk menandai sudut</p>
+                </div>
+                <div class="canvas-hud mono" id="canvas-cursor-hud" aria-hidden="true">x: — , y: —</div>
+              </div>
+
+              <div class="validation-bar" id="corner-validation-bar" role="status" aria-live="polite">
+                <span id="corner-validation-text"></span>
+                <span class="canvas-shortcut-hint">Gulir untuk zoom · Seret titik untuk mengubah posisi</span>
+              </div>
+            </div>
+
+            <div class="panel config-panel" id="photo-config-panel">
+              <div class="config-grid">
+                <div class="field-group">
+                  <span class="field-label" id="cfg-preset-label">Preset Ukuran Hasil</span>
+                  <div class="preset-pills" role="radiogroup" aria-labelledby="cfg-preset-label">
+                    <button type="button" class="preset-pill is-active" data-preset="A4 potret">A4 Potret <span class="mono">600×849</span></button>
+                    <button type="button" class="preset-pill" data-preset="A4 lanskap">A4 Lanskap <span class="mono">849×600</span></button>
+                    <button type="button" class="preset-pill" data-preset="Ukuran khusus">Ukuran Khusus</button>
+                  </div>
+                </div>
+
+                <div class="field-group field-dims">
+                  <label for="cfg-width">Dimensi Keluaran (piksel)</label>
+                  <div class="dims-inputs">
+                    <input type="number" id="cfg-width" min="2" max="10000" step="1" value="600" aria-label="Lebar hasil dalam piksel" disabled>
+                    <span class="dims-sep" aria-hidden="true">×</span>
+                    <input type="number" id="cfg-height" min="2" max="10000" step="1" value="849" aria-label="Tinggi hasil dalam piksel" disabled>
+                    <span class="mono muted">px</span>
+                  </div>
+                  <span class="field-error" id="cfg-size-error"></span>
+                </div>
+
+                <div class="field-group field-condition">
+                  <label for="cfg-condition">Label Kondisi Distorsi</label>
+                  <input type="text" id="cfg-condition" maxlength="120" placeholder="Mis. Distorsi sedang, Miring 30°, Cahaya redup…" disabled>
+                  <div class="condition-chips" id="condition-chips">
+                    <button type="button" class="chip" data-cond="Sejajar">Sejajar</button>
+                    <button type="button" class="chip" data-cond="Distorsi ringan">Distorsi ringan</button>
+                    <button type="button" class="chip" data-cond="Distorsi sedang">Distorsi sedang</button>
+                    <button type="button" class="chip" data-cond="Distorsi berat">Distorsi berat</button>
+                  </div>
+                </div>
+              </div>
+              <div class="config-footer" id="photo-last-result-row">
+                <span class="muted" id="photo-save-state">Tersimpan otomatis</span>
+                <button type="button" class="btn btn-secondary btn-sm is-hidden" id="btn-jump-photo-result">Buka Hasil Foto Ini</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-sintetis" class="view" aria-labelledby="heading-sintetis">
+        <header class="page-header">
+          <div>
+            <h1 id="heading-sintetis">Eksperimen sintetis</h1>
+            <p class="page-lead">Tiga dokumen diuji pada lima sudut kamera, dari 0° hingga 60°.</p>
+          </div>
+          <div class="synth-run-controls">
+            <label class="inline-field" for="synth-repeats">
+              <span>Pengulangan</span>
+              <input type="number" id="synth-repeats" min="1" max="20" value="3" class="mono">
+            </label>
+            <button type="button" class="btn btn-primary" id="btn-run-synthetic">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6,4 20,12 6,20"/></svg>
+              <span>Jalankan simulasi</span>
+            </button>
+          </div>
+        </header>
+
+        <div id="synth-job-banner" class="job-banner is-hidden" role="status" aria-live="polite">
+          <div class="job-banner-top">
+            <div class="job-banner-title">
+              <span class="pulse-dot" id="synth-job-dot" aria-hidden="true"></span>
+              <strong id="synth-job-message">Menjalankan eksperimen sintetis…</strong>
+            </div>
+            <div class="job-banner-actions">
+              <span class="mono" id="synth-job-percent">0%</span>
+              <button type="button" class="btn btn-primary btn-sm is-hidden" id="btn-open-synth-result">Buka di Halaman Hasil</button>
+            </div>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="synth-job-bar" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div id="synth-latest-container" class="synth-latest-container">
+          <div class="panel empty-state">
+            <p>Belum ada hasil eksperimen sintetis dimuat.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-hasil" class="view" aria-labelledby="heading-hasil">
+        <header class="page-header page-header-compact">
+          <div>
+            <h1 id="heading-hasil">Hasil eksperimen</h1>
+          </div>
+          <div class="header-actions">
+            <button type="button" class="btn btn-ghost" id="btn-refresh-runs">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+              <span>Muat ulang daftar</span>
+            </button>
+          </div>
+        </header>
+
+        <div class="results-layout">
+          <aside class="runs-sidebar panel">
+            <div class="runs-filter" role="tablist" aria-label="Filter jenis hasil">
+              <button type="button" class="filter-tab is-active" data-run-filter="all">Semua</button>
+              <button type="button" class="filter-tab" data-run-filter="foto">Foto</button>
+              <button type="button" class="filter-tab" data-run-filter="sintetis">Sintetis</button>
+            </div>
+            <div id="runs-list" class="runs-list">
+              <div class="empty-inline">Memuat daftar hasil…</div>
+            </div>
+          </aside>
+
+          <div id="run-detail-stage" class="run-detail-stage">
+            <div class="panel empty-state">
+              <p>Pilih eksperimen untuk melihat hasilnya.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="lightbox" class="lightbox is-hidden" role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
+    <div class="lightbox-bar">
+      <div class="lightbox-info">
+        <strong id="lightbox-title">Pratinjau Penuh</strong>
+        <span class="mono" id="lightbox-subtitle"></span>
+      </div>
+      <div class="lightbox-controls">
+        <button type="button" class="btn btn-dark-ghost btn-sm" id="lb-prev" title="Gambar sebelumnya (Panah Kiri)">Sebelumnya</button>
+        <button type="button" class="btn btn-dark-ghost btn-sm" id="lb-next" title="Gambar berikutnya (Panah Kanan)">Berikutnya</button>
+        <span class="lb-divider" aria-hidden="true"></span>
+        <button type="button" class="icon-btn icon-btn-dark" id="lb-zoom-out" aria-label="Perkecil">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
+        </button>
+        <span class="mono lb-zoom" id="lb-zoom-label">100%</span>
+        <button type="button" class="icon-btn icon-btn-dark" id="lb-zoom-in" aria-label="Perbesar">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <button type="button" class="btn btn-dark-ghost btn-sm" id="lb-reset">Pas</button>
+        <a id="lb-download" class="btn btn-primary btn-sm" href="#" download>Unduh PNG</a>
+        <button type="button" class="icon-btn icon-btn-dark" id="lb-close" aria-label="Tutup pratinjau penuh">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="lightbox-stage" id="lightbox-stage">
+      <img id="lightbox-img" src="" alt="" draggable="false">
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='canvas.js') }}"></script>
+  <script src="{{ url_for('static', filename='charts.js') }}"></script>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
