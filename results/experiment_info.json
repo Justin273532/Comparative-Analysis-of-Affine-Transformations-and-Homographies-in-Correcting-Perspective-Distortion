@@ -1,0 +1,28 @@
+{
+  "reference_size": [
+    600,
+    800
+  ],
+  "camera_canvas": [
+    1000,
+    1000
+  ],
+  "angles_deg": [
+    0,
+    15,
+    30,
+    45,
+    60
+  ],
+  "document_types": [
+    "letter",
+    "invoice",
+    "grid"
+  ],
+  "control_points": 4,
+  "interior_points": 81,
+  "timing_repeats": 3,
+  "opencv_validation": true,
+  "noise": "none",
+  "model": "ideal pinhole; horizontal tilt"
+}
